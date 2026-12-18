@@ -1,0 +1,21 @@
+import Link from "next/link";
+import { CLINIC } from "@/lib/seed";
+export default function Nav() {
+  return (
+    <header className="nav">
+      <Link href="/" className="brand"><span className="brand-mark">🌿</span>
+        <span>Raheela<small>HOMEOPATHIC CLINIC · ZAFARWAL</small></span></Link>
+      <nav className="nav-links">
+        <Link href="/#treatments">Treatments</Link>
+        <Link href="/appointment">Appointment</Link>
+        <Link href="/shop">Medicine Shop</Link>
+        <Link href="/#doctor">Doctor</Link>
+        <Link href="/#contact">Contact</Link>
+      </nav>
+      <div className="nav-cta">
+        <a className="nav-phone" href="tel:+923085366339">{CLINIC.phone}</a>
+        <Link className="btn btn-primary" href="/appointment">Book Appointment</Link>
+      </div>
+    </header>
+  );
+}

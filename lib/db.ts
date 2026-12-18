@@ -1,0 +1,67 @@
+import mysql from "mysql2/promise";
+import { SEED_MEDICINES } from "./seed";
+
+let pool: mysql.Pool | null = null;
+export function isDbConfigured(): boolean {
+  return Boolean(process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_DATABASE);
+}
+export function getPool(): mysql.Pool {
+  if (!pool) {
+    pool = mysql.createPool({
+      host: process.env.MYSQL_HOST,
+      port: Number(process.env.MYSQL_PORT || 3306),
+      user: process.env.MYSQL_USER,
+      password: process.env.MYSQL_PASSWORD,
+      database: process.env.MYSQL_DATABASE,
+      waitForConnections: true,
+      connectionLimit: 5,
+      connectTimeout: 10000,
+    });
+  }
+  return pool;
+}
+
+let tablesReady = false;
+export async function ensureTables(): Promise<void> {
+  if (tablesReady) return;
+  const db = getPool();
+  await db.query(`CREATE TABLE IF NOT EXISTS appointments (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL, phone VARCHAR(40) NOT NULL,
+    date DATE NOT NULL, slot VARCHAR(10) NOT NULL,
+    symptoms TEXT NULL, status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_slot (date, slot), INDEX idx_appt_date (date)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS medicines (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(160) NOT NULL, category VARCHAR(80) NOT NULL DEFAULT '',
+    price INT NOT NULL DEFAULT 0, stock INT NOT NULL DEFAULT 0,
+    icon VARCHAR(16) NOT NULL DEFAULT '🌿', description VARCHAR(300) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS orders (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL, phone VARCHAR(40) NOT NULL,
+    address VARCHAR(400) NOT NULL DEFAULT '', method VARCHAR(20) NOT NULL DEFAULT 'cod',
+    total INT NOT NULL DEFAULT 0, status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS order_items (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT UNSIGNED NOT NULL, medicine_name VARCHAR(160) NOT NULL,
+    price INT NOT NULL, qty INT NOT NULL,
+    INDEX idx_items_order (order_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  const [rows] = await db.query("SELECT COUNT(*) AS c FROM medicines");
+  const count = (rows as { c: number }[])[0]?.c ?? 0;
+  if (count === 0) {
+    for (const m of SEED_MEDICINES) {
+      await db.execute(
+        "INSERT INTO medicines (name, category, price, stock, icon, description) VALUES (?,?,?,?,?,?)",
+        [m.name, m.category, m.price, m.stock, m.icon, m.desc],
+      );
+    }
+  }
+  tablesReady = true;
+}
