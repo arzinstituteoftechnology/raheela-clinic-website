@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Hero3D from "@/components/Hero3D";
+import WelcomeVoice from "@/components/WelcomeVoice";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 import { CLINIC } from "@/lib/seed";
@@ -26,6 +27,7 @@ export default function Home() {
   return (
     <>
       <Nav />
+      <WelcomeVoice />
       <ScrollReveal />
       <section className="hero">
         <Hero3D />
