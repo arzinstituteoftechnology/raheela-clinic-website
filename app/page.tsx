@@ -101,7 +101,7 @@ export default function Home() {
           <div className="contact-grid">
             <div className="card">
               <h3>📍 Address</h3><p>{CLINIC.address}</p>
-              <h3>📞 Call / WhatsApp</h3><p><a href="tel:+923085366339">{CLINIC.phone}</a></p>
+              <h3>📞 Call / WhatsApp</h3><p><a href="tel:+923003780560">{CLINIC.phone}</a></p>
               <h3>🕐 Timings</h3><p>{CLINIC.timings}</p>
               <div className="hero-cta">
                 <Link className="btn btn-primary" href="/appointment">Book Appointment</Link>

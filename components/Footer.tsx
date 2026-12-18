@@ -14,7 +14,7 @@ export default function Footer() {
             <li><Link href="/admin">Admin Login</Link></li></ul></div>
           <div><p className="footer-head">Contact</p><ul>
             <li>{CLINIC.address}</li>
-            <li><a href="tel:+923085366339">{CLINIC.phone}</a></li>
+            <li><a href="tel:+923003780560">{CLINIC.phone}</a></li>
             <li>{CLINIC.timings}</li></ul></div>
         </div>
         <div className="container footer-bottom"><p>© {new Date().getFullYear()} {CLINIC.name}, Zafarwal. All rights reserved.</p></div>

@@ -13,7 +13,7 @@ export default function Nav() {
         <Link href="/#contact">Contact</Link>
       </nav>
       <div className="nav-cta">
-        <a className="nav-phone" href="tel:+923085366339">{CLINIC.phone}</a>
+        <a className="nav-phone" href="tel:+923003780560">{CLINIC.phone}</a>
         <Link className="btn btn-primary" href="/appointment">Book Appointment</Link>
       </div>
     </header>

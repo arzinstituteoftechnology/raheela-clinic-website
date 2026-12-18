@@ -12,7 +12,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "MedicalClinic",
   name: "Raheela Homeopathic Clinic",
-  telephone: "+923085366339",
+  telephone: "+923003780560",
   address: { "@type": "PostalAddress", streetAddress: "Purana Chawinda Road, near Eliya Gym", addressLocality: "Zafarwal", addressRegion: "Punjab", addressCountry: "PK" },
   geo: { "@type": "GeoCoordinates", latitude: 32.343086, longitude: 74.894666 },
   openingHours: ["Mo-Sa 09:00-13:00", "Mo-Sa 16:00-20:00"],

@@ -17,8 +17,8 @@ export const TIME_SLOTS = ["09:00","10:00","11:00","12:00","16:00","17:00","18:0
 export const CLINIC = {
   name: "Raheela Homeopathic Clinic",
   doctor: "Dr. Raheela",
-  phone: "0308 5366339",
-  wa: "https://wa.me/923085366339",
+  phone: "0300 3780560",
+  wa: "https://wa.me/923003780560",
   address: "Purana Chawinda Road, near Eliya Gym, Zafarwal, District Narowal, Punjab",
   timings: "Mon–Sat: 9 AM–1 PM & 4 PM–8 PM · Sunday closed",
 };
