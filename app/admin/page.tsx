@@ -9,7 +9,7 @@ type Patient = { name: string; phone: string; appointments: Appt[]; orders: Orde
 
 export default function AdminPage() {
   const [pw, setPw] = useState("");
-  const [tab, setTab] = useState<"appointments" | "orders" | "medicines" | "patients">("appointments");
+  const [tab, setTab] = useState<"appointments" | "orders" | "medicines" | "patients" | "doctor">("appointments");
   const [error, setError] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
   const [appts, setAppts] = useState<Appt[]>([]);
@@ -17,6 +17,12 @@ export default function AdminPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [meds, setMeds] = useState<Med[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [dName, setDName] = useState("");
+  const [dTitle, setDTitle] = useState("");
+  const [dBio, setDBio] = useState("");
+  const [dPhoto, setDPhoto] = useState<string | null>(null);
+  const [dSaving, setDSaving] = useState(false);
+  const [dMsg, setDMsg] = useState("");
 
   const load = useCallback(async (password: string) => {
     setError("");
@@ -32,12 +38,64 @@ export default function AdminPage() {
     setMeds(m.medicines || []); setPatients(p.patients || []);
     setLoggedIn(true);
     sessionStorage.setItem("clinic-admin-pw", password);
+    loadDoctor();
   }, []);
 
   useEffect(() => {
     const saved = sessionStorage.getItem("clinic-admin-pw");
     if (saved) { setPw(saved); load(saved); }
   }, [load]);
+
+  async function loadDoctor() {
+    try {
+      const res = await fetch("/api/site-settings");
+      const data = await res.json();
+      if (data.ok) {
+        setDName(data.settings.doctor_name || "");
+        setDTitle(data.settings.doctor_title || "");
+        setDBio(data.settings.doctor_bio || "");
+        setDPhoto(data.settings.doctor_photo || null);
+      }
+    } catch {}
+  }
+
+  function onDoctorPhoto(file: File) {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      setDPhoto(canvas.toDataURL("image/jpeg", 0.85));
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(file);
+  }
+
+  async function saveDoctor() {
+    setDSaving(true);
+    setDMsg("");
+    try {
+      const res = await fetch("/api/admin/site-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-password": pw },
+        body: JSON.stringify({
+          doctor_name: dName,
+          doctor_title: dTitle,
+          doctor_bio: dBio,
+          doctor_photo: dPhoto,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Save nahi hua");
+      setDMsg("✅ Save ho gaya — website par update nazar aayega.");
+    } catch (e) {
+      setDMsg("❌ " + (e instanceof Error ? e.message : "Error"));
+    } finally {
+      setDSaving(false);
+    }
+  }
 
   const patch = async (url: string, body: object) => {
     await fetch(url, { method: "PATCH", headers: { "Content-Type": "application/json", "x-admin-password": pw }, body: JSON.stringify(body) });
@@ -60,9 +118,9 @@ export default function AdminPage() {
     <main className="admin-wrap wide">
       <h1>🌿 Raheela Clinic — Admin</h1>
       <div className="chips">
-        {(["appointments", "orders", "medicines", "patients"] as const).map((t) => (
+        {(["appointments", "orders", "medicines", "patients", "doctor"] as const).map((t) => (
           <button key={t} className={"chip" + (tab === t ? " selected" : "")} onClick={() => setTab(t)}>
-            {t === "appointments" ? `📅 Appointments (${appts.length})` : t === "orders" ? `🛒 Orders (${orders.length})` : t === "medicines" ? `💊 Medicines (${meds.length})` : `🧑 Patients (${patients.length})`}
+            {t === "appointments" ? `📅 Appointments (${appts.length})` : t === "orders" ? `🛒 Orders (${orders.length})` : t === "medicines" ? `💊 Medicines (${meds.length})` : t === "patients" ? `🧑 Patients (${patients.length})` : `🩺 Doctor / Website`}
           </button>
         ))}
         <button className="chip" onClick={() => load(pw)}>↻ Refresh</button>
@@ -159,6 +217,32 @@ export default function AdminPage() {
               {p.orders.map((o) => <p key={"o" + o.id}>• Order #{o.id} — Rs {o.total} ({o.status})</p>)}
             </article>
           ))}
+        </div>
+      )}
+
+      {tab === "doctor" && (
+        <div className="form-box">
+          <h3>🩺 Doctor / Website</h3>
+          <p className="form-note">Ye maloomat website ke Doctor section mein nazar aati hai.</p>
+          {dPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={dPhoto} alt="Doctor photo preview" className="admin-photo-preview" />
+          ) : (
+            <p className="form-note">Abhi photo nahi hai — website par naam ke initials nazar aate hain.</p>
+          )}
+          <label>Doctor photo upload karein
+            <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) onDoctorPhoto(f); }} />
+          </label>
+          {dPhoto && (
+            <button type="button" className="btn btn-danger" onClick={() => setDPhoto(null)}>Photo remove karein</button>
+          )}
+          <label>Doctor name<input value={dName} onChange={(e) => setDName(e.target.value)} placeholder="Dr. Raheela" /></label>
+          <label>Title<input value={dTitle} onChange={(e) => setDTitle(e.target.value)} placeholder="Homeopathic Physician — Raheela Homeopathic Clinic" /></label>
+          <label>Bio<textarea rows={4} value={dBio} onChange={(e) => setDBio(e.target.value)} /></label>
+          <button type="button" className="btn btn-primary btn-lg full" disabled={dSaving} onClick={saveDoctor}>
+            {dSaving ? "Save ho raha hai…" : "Save Karein"}
+          </button>
+          {dMsg && <p className="form-note">{dMsg}</p>}
         </div>
       )}
     </main>

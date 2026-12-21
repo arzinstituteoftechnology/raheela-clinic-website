@@ -53,6 +53,11 @@ export async function ensureTables(): Promise<void> {
     price INT NOT NULL, qty INT NOT NULL,
     INDEX idx_items_order (order_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS site_settings (
+    \`key\` VARCHAR(80) PRIMARY KEY,
+    value MEDIUMTEXT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   const [rows] = await db.query("SELECT COUNT(*) AS c FROM medicines");
   const count = (rows as { c: number }[])[0]?.c ?? 0;
   if (count === 0) {
@@ -64,4 +69,11 @@ export async function ensureTables(): Promise<void> {
     }
   }
   tablesReady = true;
+}
+
+let settingsReady = false;
+export async function ensureSettingsTable(): Promise<void> {
+  if (settingsReady) return;
+  await ensureTables();
+  settingsReady = true;
 }

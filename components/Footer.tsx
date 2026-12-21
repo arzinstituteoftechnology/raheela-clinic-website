@@ -17,6 +17,11 @@ export default function Footer() {
             <li><a href="tel:+923003780560">{CLINIC.phone}</a></li>
             <li>{CLINIC.timings}</li></ul></div>
         </div>
+        <div className="container footer-disclaimer">
+          <p>⚠️ <strong>Medical disclaimer:</strong> is website ki maloomat sirf aam rehnumai ke liye hai aur doctor ke
+          mashwaray ka badal nahi. Har mareez ki halat mukhtalif hoti hai — dawai doctor ki hidayat ke mutabiq
+          istemal karein. Emergency ki surat mein qareebi hospital se foran rabta karein.</p>
+        </div>
         <div className="container footer-bottom"><p>© {new Date().getFullYear()} {CLINIC.name}, Zafarwal. All rights reserved.</p></div>
       </footer>
       <a className="wa-float" href={CLINIC.wa} target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
