@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CLINIC } from "@/lib/seed";
 import { resizeScreenshot } from "@/lib/screenshot";
+import ShopVoice from "@/components/ShopVoice";
 type Course={id:number;name:string;duration_days:number;price:number;description:string|null};
 export default function CoursesPage(){
   const [courses,setCourses]=useState<Course[]>([]);
@@ -18,7 +19,7 @@ export default function CoursesPage(){
     const d=await res.json().catch(()=>({}));
     setMsg(res.ok?"✅ "+d.message:"❌ "+(d.error||"Enroll nahi hua"));
   }
-  return <main className="section"><div className="wrap">
+  return <main className="section"><ShopVoice /><div className="wrap">
     <h1 className="center">🌿 Clinic Courses</h1>
     <p className="center muted">Course join karein, roz medicine ki entry apne account mein karein — progress saaf nazar aayega kitne din liye, kitne baaki.</p>
     <div className="med-grid">{courses.map(c=>(
