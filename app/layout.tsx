@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Raheela Homeopathic Clinic Zafarwal | Doctor Appointment & Medicine",
   description: "Raheela Homeopathic Clinic, Purana Chawinda Road Zafarwal. Book doctor appointment online, order homeopathic medicine. Acidity, joint pain, skin, children, weakness, piles, hair fall, asthma treatment.",
   keywords: ["homeopathic clinic Zafarwal", "homeopathic doctor Narowal", "Raheela clinic", "homeopathic medicine online Pakistan"],
+  icons: { icon: "/logo.png" },
   openGraph: { title: "Raheela Homeopathic Clinic — Zafarwal", description: "Book appointment & order homeopathic medicine online.", type: "website" },
 };
 

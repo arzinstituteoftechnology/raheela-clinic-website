@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { CLINIC } from "@/lib/seed";
+import { LOGO_DATA_URI } from "@/lib/logo";
 export default function Footer() {
   return (
     <>
       <footer className="site-footer">
         <div className="container footer-grid">
-          <div><p className="footer-brand">🌿 {CLINIC.name}</p>
+          <div><p className="footer-brand"><img className="footer-logo" src={LOGO_DATA_URI} alt="Raheela Clinic Homeopathic logo" width={64} height={64} /> {CLINIC.name}</p>
             <p>Homeopathic ilaj, doctor appointment aur medicine — Zafarwal & Narowal.</p></div>
           <div><p className="footer-head">Quick Links</p><ul>
             <li><Link href="/appointment">Book Appointment</Link></li>

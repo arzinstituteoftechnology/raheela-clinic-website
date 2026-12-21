@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { CLINIC } from "@/lib/seed";
+import { LOGO_DATA_URI } from "@/lib/logo";
 export default function Nav() {
   return (
     <header className="nav">
-      <Link href="/" className="brand"><span className="brand-mark">🌿</span>
+      <Link href="/" className="brand"><img className="brand-logo" src={LOGO_DATA_URI} alt="Raheela Clinic Homeopathic logo" width={52} height={52} />
         <span>Raheela<small>HOMEOPATHIC CLINIC · ZAFARWAL</small></span></Link>
       <nav className="nav-links">
         <Link href="/#treatments">Treatments</Link>
