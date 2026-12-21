@@ -10,13 +10,13 @@ export async function GET(req: Request) {
   try {
     await ensureTables();
     const [rows] = await getPool().execute(
-      "SELECT slot FROM appointments WHERE date = ? AND status != 'cancelled'", [date]);
+      "SELECT slot FROM appointments WHERE date = ? AND status != 'cancelled' AND payment_method != 'counter'", [date]);
     return NextResponse.json({ ok: true, booked: (rows as { slot: string }[]).map((r) => r.slot) });
   } catch { return NextResponse.json({ ok: true, booked: [] }); }
 }
 
 export async function POST(req: Request) {
-  let b: { name?: string; phone?: string; date?: string; slot?: string; symptoms?: string };
+  let b: { name?: string; phone?: string; date?: string; slot?: string; symptoms?: string; paymentMethod?: string; screenshot?: string };
   try { b = await req.json(); } catch { return NextResponse.json({ ok: false }, { status: 400 }); }
   const name = (b.name || "").trim().slice(0, 120);
   const phone = (b.phone || "").trim().slice(0, 40);
@@ -44,12 +44,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Ye time guzar chuka hai — koi aur slot select karein" }, { status: 400 });
   }
   if (!isDbConfigured()) return NextResponse.json({ ok: false, configured: false }, { status: 503 });
+  const method = ["easypaisa","jazzcash","counter"].includes(b.paymentMethod||"") ? b.paymentMethod! : "counter";
+  const shot = method === "counter" ? null : (b.screenshot||"").slice(0,900000);
+  if (method !== "counter" && !shot) return NextResponse.json({ ok:false, error:"Payment screenshot lazmi hai ya counter par fee select karein" }, { status: 400 });
   try {
     await ensureTables();
-    await getPool().execute(
-      "INSERT INTO appointments (name, phone, date, slot, symptoms) VALUES (?,?,?,?,?)",
-      [name, phone, date, slot, symptoms || null]);
-    return NextResponse.json({ ok: true });
+    const db = getPool();
+    const [ex] = await db.execute("SELECT id FROM appointments WHERE date=? AND slot=? AND status!='cancelled' AND payment_method!='counter'", [date, slot]);
+    if ((ex as unknown[]).length) return NextResponse.json({ ok:false, error:"Ye slot pehle se book hai, doosra slot select karein" }, { status: 409 });
+    const [cnt] = await db.execute("SELECT COUNT(*) AS c FROM appointments WHERE date=?", [date]);
+    const token = "A-" + (((cnt as {c:number}[])[0]?.c ?? 0) + 1);
+    await db.execute(
+      "INSERT INTO appointments (name, phone, date, slot, symptoms, fee, payment_method, payment_screenshot, payment_status, token) VALUES (?,?,?,?,?,1500,?,?,?,?)",
+      [name, phone, date, slot, symptoms || null, method, shot, method==="counter"?"counter_unpaid":"pending_verification", token]);
+    return NextResponse.json({ ok: true, token, fee: 1500, paymentStatus: method==="counter"?"counter_unpaid":"pending_verification" });
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "ER_DUP_ENTRY") return NextResponse.json({ ok: false, error: "Ye slot pehle se book hai, doosra slot select karein" }, { status: 409 });

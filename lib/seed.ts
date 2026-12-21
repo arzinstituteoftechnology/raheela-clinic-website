@@ -20,5 +20,8 @@ export const CLINIC = {
   phone: "0300 3780560",
   wa: "https://wa.me/923003780560",
   address: "Purana Chawinda Road, near Eliya Gym, Zafarwal, District Narowal, Punjab",
+  fee: 1500,
+  payNumber: "03003780560",
+  payName: "Raheela Shahid",
   timings: "Mon–Sat: 9 AM–1 PM & 4 PM–8 PM · Sunday closed",
 };

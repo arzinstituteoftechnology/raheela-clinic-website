@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { CLINIC, TIME_SLOTS } from "@/lib/seed";
+import { resizeScreenshot } from "@/lib/screenshot";
 
 const fmtSlot = (s: string) => {
   const h = Number(s.split(":")[0]);
@@ -37,6 +38,9 @@ export default function AppointmentForm() {
   const [msg, setMsg] = useState("");
   const [waLink, setWaLink] = useState("");
   const [now, setNow] = useState(pkNow);
+  const [payMethod, setPayMethod] = useState("easypaisa");
+  const [shot, setShot] = useState("");
+  const [token, setToken] = useState("");
 
   useEffect(() => {
     const t = setInterval(() => setNow(pkNow()), 60_000);
@@ -68,7 +72,7 @@ export default function AppointmentForm() {
     const fd = new FormData(e.currentTarget);
     const payload = {
       name: String(fd.get("name") || ""), phone: String(fd.get("phone") || ""),
-      date, slot, symptoms: String(fd.get("symptoms") || ""),
+      date, slot, symptoms: String(fd.get("symptoms") || ""), paymentMethod: payMethod, screenshot: shot,
     };
     if (isPastDate) { setMsg("Ye date guzar chuki hai — aaj ya aane wali date select karein."); setStatus("error"); return; }
     if (!slot) { setMsg("Pehle time slot select karein"); setStatus("error"); return; }
@@ -80,7 +84,7 @@ export default function AppointmentForm() {
     try {
       const res = await fetch("/api/appointments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) { setStatus("done"); return; }
+      if (res.ok) { setToken(data.token || ""); setStatus("done"); return; }
       if (res.status === 503) { window.open(wa, "_blank"); setStatus("done"); setMsg("WhatsApp par booking bhej dein, clinic confirm kar dega."); return; }
       setStatus("error"); setMsg(data.error || "Booking nahi ho saki, WhatsApp par rabta karein.");
     } catch { window.open(wa, "_blank"); setStatus("done"); }
@@ -89,7 +93,7 @@ export default function AppointmentForm() {
   if (status === "done") return (
     <div className="form-box center">
       <div className="big-icon">✅</div>
-      <h3>Appointment request mil gayi!</h3>
+      <h3>Appointment request mil gayi!</h3>{token && <p className="token-big">🎟️ Aap ka token: {token}</p>}
       <p>{msg || "Clinic WhatsApp ya call par aap ki appointment confirm karega. Tasdeeq ke liye WhatsApp par bhi bhej dein:"}</p>
       <a className="btn btn-primary btn-lg" href={waLink} target="_blank" rel="noopener">WhatsApp par confirm karein</a>
       <p className="form-note">Cancel ya time change karna ho to appointment se pehle WhatsApp par bata dein: {CLINIC.phone}</p>
@@ -103,7 +107,7 @@ export default function AppointmentForm() {
     <form className="form-box" onSubmit={onSubmit}>
       <h3>📅 Appointment Book Karein</h3>
       <div className="info-box">
-        <p><strong>Consultation fee:</strong> WhatsApp par confirm karein — {CLINIC.phone}</p>
+        <p><strong>Consultation fee: Rs {CLINIC.fee.toLocaleString("en-PK")}</strong></p><p><strong>Easypaisa / JazzCash:</strong> {CLINIC.payNumber} ({CLINIC.payName}) — fee bhej kar screenshot upload karein, clinic verify karke appointment <strong>Verified</strong> karega. Ya counter par aa kar fee jama karwa dein.</p>
         <p><strong>Booking ke baad:</strong> clinic WhatsApp ya call par aap ki appointment confirm karega.</p>
         <p><strong>Cancel / reschedule:</strong> appointment se pehle WhatsApp par bata dein, hum naya time de dein ge.</p>
       </div>
@@ -137,6 +141,21 @@ export default function AppointmentForm() {
         </div>
       )}
       <label>Apna masla / symptoms<textarea name="symptoms" rows={3} placeholder="e.g. Pait mein acidity aur jalan hai…" /></label>
+      <div>
+        <p className="slot-label">Fee Rs {CLINIC.fee.toLocaleString("en-PK")} — payment tareeqa</p>
+        <div className="slots">
+          {[["easypaisa","Easypaisa"],["jazzcash","JazzCash"],["counter","Counter par dunga/dungi"]].map(([v,l]) => (
+            <button type="button" key={v} className={"slot"+(payMethod===v?" selected":"")} onClick={()=>setPayMethod(v)}>{l}</button>
+          ))}
+        </div>
+        {payMethod !== "counter" && (
+          <label>{CLINIC.payNumber} ({CLINIC.payName}) par Rs {CLINIC.fee.toLocaleString("en-PK")} bhej kar screenshot upload karein
+            <input type="file" accept="image/*" required={!shot} onChange={(e)=>{const f=e.target.files?.[0]; if(f) resizeScreenshot(f,setShot);}} />
+            {shot && <span className="form-note">✅ Screenshot lag gaya — clinic verify karega, tab appointment Verified hogi.</span>}
+          </label>
+        )}
+        {payMethod === "counter" && <p className="form-note">Clinic aa kar counter par fee jama karwayein, phir token ke hisaab se bari aayegi.</p>}
+      </div>
       <button className="btn btn-primary btn-lg full" type="submit" disabled={submitDisabled}>
         {status === "sending" ? "Booking…" : "Book Appointment"}
       </button>

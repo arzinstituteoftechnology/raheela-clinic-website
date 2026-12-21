@@ -68,6 +68,49 @@ export async function ensureTables(): Promise<void> {
       );
     }
   }
+
+  // Business model: fee/token/queue/file columns + patient accounts + courses
+  const cols: [string,string][] = [
+    ["fee","INT NOT NULL DEFAULT 1500"],["payment_method","VARCHAR(30) NOT NULL DEFAULT 'counter'"],
+    ["payment_screenshot","MEDIUMTEXT NULL"],["payment_status","VARCHAR(30) NOT NULL DEFAULT 'unpaid'"],
+    ["token","VARCHAR(20) NULL"],["queue_status","VARCHAR(20) NOT NULL DEFAULT 'waiting'"],
+    ["age","VARCHAR(20) NULL"],["disease","VARCHAR(200) NULL"],["history","TEXT NULL"],["old_medicine","TEXT NULL"],
+  ];
+  for (const [c,def] of cols) {
+    const [r] = await db.query("SHOW COLUMNS FROM appointments LIKE ?",[c]);
+    if ((r as unknown[]).length===0) await db.query(`ALTER TABLE appointments ADD COLUMN ${c} ${def}`);
+  }
+  try { await db.query("ALTER TABLE appointments DROP INDEX uniq_slot"); } catch {}
+  await db.query(`CREATE TABLE IF NOT EXISTS patient_accounts (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(120) NOT NULL,
+    phone VARCHAR(40) NOT NULL UNIQUE, pin_hash VARCHAR(128) NOT NULL, salt VARCHAR(64) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS courses (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(160) NOT NULL,
+    duration_days INT NOT NULL DEFAULT 30, price INT NOT NULL DEFAULT 0,
+    description TEXT NULL, active TINYINT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS enrollments (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, patient_id BIGINT UNSIGNED NOT NULL,
+    course_id BIGINT UNSIGNED NOT NULL, start_date DATE NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending', payment_method VARCHAR(30) NOT NULL DEFAULT 'counter',
+    payment_screenshot MEDIUMTEXT NULL, payment_status VARCHAR(30) NOT NULL DEFAULT 'unpaid',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_enr_patient (patient_id), INDEX idx_enr_course (course_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS course_days (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, enrollment_id BIGINT UNSIGNED NOT NULL,
+    day_date DATE NOT NULL, taken TINYINT NOT NULL DEFAULT 1, marked_by VARCHAR(20) NOT NULL DEFAULT 'patient',
+    UNIQUE KEY uniq_day (enrollment_id, day_date)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  await db.query(`CREATE TABLE IF NOT EXISTS patient_records (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, phone VARCHAR(40) NOT NULL,
+    title VARCHAR(200) NOT NULL, detail TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_rec_phone (phone)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+  const [cr] = await db.query("SELECT COUNT(*) AS c FROM courses");
+  if (((cr as {c:number}[])[0]?.c ?? 0) === 0) {
+    await db.query(`INSERT INTO courses (name,duration_days,price,description) VALUES
+      ('Allergy Course',90,0,'Allergy ke liye mukammal course — price clinic se confirm karein'),
+      ('Man Power Course',90,0,'Man power / kamzori ke liye course — price clinic se confirm karein')`);
+  }
   tablesReady = true;
 }
 

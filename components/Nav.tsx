@@ -9,6 +9,8 @@ export default function Nav() {
         <Link href="/#treatments">Treatments</Link>
         <Link href="/appointment">Appointment</Link>
         <Link href="/shop">Medicine Shop</Link>
+        <Link href="/courses">Courses</Link>
+        <Link href="/account">My Account</Link>
         <Link href="/#doctor">Doctor</Link>
         <Link href="/#contact">Contact</Link>
       </nav>
